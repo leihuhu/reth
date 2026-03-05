@@ -20,6 +20,7 @@ extern crate alloc;
 use alloc::{borrow::Cow, sync::Arc};
 use alloy_consensus::Header;
 use alloy_evm::{
+    block::BlockExecutorFactory,
     eth::{EthBlockExecutionCtx, EthBlockExecutorFactory},
     EthEvmFactory, FromRecoveredTx, FromTxWithEncoded,
 };
@@ -27,10 +28,13 @@ use core::{convert::Infallible, fmt::Debug};
 use reth_chainspec::{ChainSpec, EthChainSpec, MAINNET};
 use reth_ethereum_primitives::{Block, EthPrimitives, TransactionSigned};
 use reth_evm::{
-    eth::NextEvmEnvAttributes, precompiles::PrecompilesMap, ConfigureEvm, EvmEnv, EvmFactory,
+    eth::NextEvmEnvAttributes,
+    execute::{BatchBlockExecutor, BatchExecutorAdapter},
+    precompiles::PrecompilesMap,
+    ConfigureEvm, EvmEnv, EvmFactory,
     NextBlockEnvAttributes, TransactionEnv,
 };
-use reth_primitives_traits::{SealedBlock, SealedHeader};
+use reth_primitives_traits::{NodePrimitives, SealedBlock, SealedHeader};
 use revm::{context::BlockEnv, primitives::hardfork::SpecId};
 
 #[cfg(feature = "std")]
@@ -49,6 +53,9 @@ use {
 };
 
 pub use alloy_evm::EthEvm;
+
+#[allow(missing_docs)]
+pub mod sharded;
 
 mod config;
 use alloy_evm::eth::spec::EthExecutorSpec;
@@ -210,6 +217,22 @@ where
             withdrawals: attributes.withdrawals.map(Cow::Owned),
             extra_data: attributes.extra_data,
         })
+    }
+
+    fn create_batch_executor<'a, DB, I>(
+        &'a self,
+        evm: <<Self::BlockExecutorFactory as alloy_evm::block::BlockExecutorFactory>::EvmFactory as alloy_evm::EvmFactory>::Evm<&'a mut revm::database::State<DB>, I>,
+        ctx: <Self::BlockExecutorFactory as alloy_evm::block::BlockExecutorFactory>::ExecutionCtx<'a>,
+    ) -> impl BatchBlockExecutor<
+        Receipt = <Self::Primitives as NodePrimitives>::Receipt,
+        Transaction = <Self::BlockExecutorFactory as alloy_evm::block::BlockExecutorFactory>::Transaction,
+        Evm = <<Self::BlockExecutorFactory as alloy_evm::block::BlockExecutorFactory>::EvmFactory as alloy_evm::EvmFactory>::Evm<&'a mut revm::database::State<DB>, I>,
+    >
+    where
+        DB: reth_evm::Database + 'a,
+        I: revm::Inspector<<<Self::BlockExecutorFactory as alloy_evm::block::BlockExecutorFactory>::EvmFactory as alloy_evm::EvmFactory>::Context<&'a mut revm::database::State<DB>>> + 'a,
+    {
+        BatchExecutorAdapter(self.executor_factory.create_executor(evm, ctx))
     }
 }
 

@@ -26,8 +26,9 @@ use reth_engine_primitives::{
 };
 use reth_errors::{BlockExecutionError, ProviderResult};
 use reth_evm::{
-    block::BlockExecutor, execute::ExecutableTxFor, ConfigureEvm, EvmEnvFor, ExecutionCtxFor,
-    SpecFor,
+    block::BlockExecutor,
+    execute::{BatchBlockExecutor, ExecutableTxFor},
+    ConfigureEvm, EvmEnvFor, ExecutionCtxFor, SpecFor,
 };
 use reth_payload_primitives::{
     BuiltPayload, InvalidPayloadAttributesError, NewPayloadError, PayloadTypes,
@@ -832,7 +833,7 @@ where
             let ctx = self
                 .execution_ctx_for(input)
                 .map_err(|e| InsertBlockErrorKind::Other(Box::new(e)))?;
-            let executor = self.evm_config.create_executor(evm, ctx);
+            let executor = self.evm_config.create_batch_executor(evm, ctx);
             (spec_id, executor)
         };
 
@@ -915,12 +916,13 @@ where
         receipt_tx: &crossbeam_channel::Sender<IndexedReceipt<N::Receipt>>,
     ) -> Result<(E, Vec<Address>), BlockExecutionError>
     where
-        E: BlockExecutor<Receipt = N::Receipt>,
+        E: BatchBlockExecutor<Receipt = N::Receipt>,
         Tx: alloy_evm::block::ExecutableTx<E> + alloy_evm::RecoveredTx<InnerTx>,
         InnerTx: TxHashRef,
         Err: core::error::Error + Send + Sync + 'static,
     {
         let mut senders = Vec::with_capacity(transaction_count);
+        let mut txs = Vec::with_capacity(transaction_count);
 
         // Apply pre-execution changes (e.g., beacon root update)
         let pre_exec_start = Instant::now();
@@ -931,11 +933,7 @@ where
         // Execute transactions
         let exec_span = debug_span!(target: "engine::tree", "execution").entered();
         let mut transactions = transactions.into_iter();
-        // Some executors may execute transactions that do not append receipts during the
-        // main loop (e.g., system transactions whose receipts are added during finalization).
-        // In that case, invoking the callback on every transaction would resend the previous
-        // receipt with the same index and can panic the ordered root builder.
-        let mut last_sent_len = 0usize;
+
         loop {
             // Measure time spent waiting for next transaction from iterator
             // (e.g., parallel signature recovery)
@@ -947,28 +945,26 @@ where
             let tx_signer = *<Tx as alloy_evm::RecoveredTx<InnerTx>>::signer(&tx);
 
             senders.push(tx_signer);
-
-            let _enter = debug_span!(
-                target: "engine::tree",
-                "execute tx",
-            )
-            .entered();
-            trace!(target: "engine::tree", "Executing transaction");
-
-            let tx_start = Instant::now();
-            executor.execute_transaction(tx)?;
-            self.metrics.record_transaction_execution(tx_start.elapsed());
-
-            let current_len = executor.receipts().len();
-            if current_len > last_sent_len {
-                last_sent_len = current_len;
-                // Send the latest receipt to the background task for incremental root computation.
-                if let Some(receipt) = executor.receipts().last() {
-                    let tx_index = current_len - 1;
-                    let _ = receipt_tx.send(IndexedReceipt::new(tx_index, receipt.clone()));
-                }
-            }
+            txs.push(tx);
         }
+
+        let _enter = debug_span!(
+            target: "engine::tree",
+            "execute batch",
+        )
+        .entered();
+        trace!(target: "engine::tree", "Executing batch transactions");
+
+        let tx_start = Instant::now();
+        executor.execute_batch(txs.into_iter())?;
+        // Record total batch execution time
+        self.metrics.record_transaction_execution(tx_start.elapsed());
+
+        // Send receipts to the background task for incremental root computation.
+        for (i, receipt) in executor.receipts().iter().enumerate() {
+            let _ = receipt_tx.send(IndexedReceipt::new(i, receipt.clone()));
+        }
+
         drop(exec_span);
 
         Ok((executor, senders))

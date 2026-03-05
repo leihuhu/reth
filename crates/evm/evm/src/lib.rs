@@ -17,7 +17,7 @@
 
 extern crate alloc;
 
-use crate::execute::{BasicBlockBuilder, Executor};
+use crate::execute::{BasicBlockBuilder, BatchBlockExecutor, Executor, BatchExecutorAdapter};
 use alloc::vec::Vec;
 use alloy_eips::{
     eip2718::{EIP2930_TX_TYPE_ID, LEGACY_TX_TYPE_ID},
@@ -321,6 +321,27 @@ pub trait ConfigureEvm: Clone + Debug + Send + Sync + Unpin {
         I: InspectorFor<Self, &'a mut State<DB>> + 'a,
     {
         self.block_executor_factory().create_executor(evm, ctx)
+    }
+
+    /// Creates a new batch executor for the given EVM and context.
+    ///
+    /// This method is optional and defaults to returning a NoOp executor that panics.
+    /// Implementors should override this to provide a valid batch executor.
+    fn create_batch_executor<'a, DB, I>(
+        &'a self,
+        evm: EvmFor<Self, &'a mut State<DB>, I>,
+        ctx: <Self::BlockExecutorFactory as BlockExecutorFactory>::ExecutionCtx<'a>,
+    ) -> impl BatchBlockExecutor<
+        Receipt = ReceiptTy<Self::Primitives>,
+        Transaction = TxTy<Self::Primitives>,
+        Evm = EvmFor<Self, &'a mut State<DB>, I>,
+    >
+    where
+        DB: Database,
+        I: InspectorFor<Self, &'a mut State<DB>> + 'a,
+    {
+        // Default implementation wraps the sequential executor in an adapter.
+        BatchExecutorAdapter(self.create_executor(evm, ctx))
     }
 
     /// Creates a strategy for execution of a given block.

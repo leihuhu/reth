@@ -1,0 +1,302 @@
+<svg width="1000" height="1600" xmlns="http://www.w3.org/2000/svg">
+  <!-- Definitions for markers -->
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#333" />
+    </marker>
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#1565C0" />
+    </marker>
+    <marker id="arrow-red" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#C62828" />
+    </marker>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3"/>
+      <feOffset dx="2" dy="2" result="offsetblur"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.3"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="100%" height="100%" fill="#F5F5F5" />
+  <text x="500" y="40" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="bold" fill="#333">Reth 核心架构与交易执行全景图</text>
+
+  <!-- ==================== Layer 1: 外部接口层 (Interface Layer) ==================== -->
+  <rect x="50" y="80" width="900" height="200" rx="10" fill="#BBDEFB" stroke="#1565C0" stroke-width="2" filter="url(#shadow)"/>
+  <text x="70" y="110" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#0D47A1">外部接口层 (Interface Layer)</text>
+  
+  <!-- P2P Network -->
+  <g transform="translate(100, 130)">
+    <rect width="300" height="120" rx="5" fill="#FFFFFF" stroke="#1976D2" stroke-width="2"/>
+    <text x="150" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#1976D2">P2P 网络 (Network)</text>
+    <line x1="20" y1="40" x2="280" y2="40" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="150" y="65" text-anchor="middle" font-size="14" fill="#333">Discv5 (发现协议)</text>
+    <text x="150" y="90" text-anchor="middle" font-size="14" fill="#333">RLPx / ETH68 (数据传输)</text>
+  </g>
+
+  <!-- RPC Interface -->
+  <g transform="translate(500, 130)">
+    <rect width="350" height="120" rx="5" fill="#FFFFFF" stroke="#1976D2" stroke-width="2"/>
+    <text x="175" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#1976D2">RPC 接口 (JSON-RPC)</text>
+    <line x1="20" y1="40" x2="330" y2="40" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="175" y="65" text-anchor="middle" font-size="14" fill="#333">Eth API (用户交易/查询)</text>
+    <text x="175" y="90" text-anchor="middle" font-size="14" fill="#333">Engine API (共识层交互)</text>
+    <text x="175" y="110" text-anchor="middle" font-size="12" fill="#666">forkchoiceUpdated / newPayload</text>
+  </g>
+
+  <!-- ==================== Layer 2: 核心协调层 (Core Logic Layer) ==================== -->
+  <rect x="50" y="320" width="900" height="300" rx="10" fill="#C8E6C9" stroke="#2E7D32" stroke-width="2" filter="url(#shadow)"/>
+  <text x="70" y="350" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#1B5E20">核心协调层 (Core Coordination)</text>
+
+  <!-- Transaction Pool -->
+  <g transform="translate(100, 380)">
+    <rect width="220" height="180" rx="5" fill="#FFFFFF" stroke="#388E3C" stroke-width="2"/>
+    <text x="110" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#388E3C">交易池 (TxPool)</text>
+    <line x1="20" y1="40" x2="200" y2="40" stroke="#E0E0E0" stroke-width="1"/>
+    <rect x="30" y="55" width="160" height="30" rx="3" fill="#E8F5E9" stroke="#A5D6A7"/>
+    <text x="110" y="75" text-anchor="middle" font-size="12" fill="#333">Pending (待打包)</text>
+    <rect x="30" y="95" width="160" height="30" rx="3" fill="#E8F5E9" stroke="#A5D6A7"/>
+    <text x="110" y="115" text-anchor="middle" font-size="12" fill="#333">Queued (排队中)</text>
+    <rect x="30" y="135" width="160" height="30" rx="3" fill="#E8F5E9" stroke="#A5D6A7"/>
+    <text x="110" y="155" text-anchor="middle" font-size="12" fill="#333">Blob Transactions</text>
+  </g>
+
+  <!-- Blockchain Tree -->
+  <g transform="translate(360, 380)">
+    <rect width="240" height="180" rx="5" fill="#FFFFFF" stroke="#388E3C" stroke-width="2"/>
+    <text x="120" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#388E3C">区块链树 (Blockchain Tree)</text>
+    <line x1="20" y1="40" x2="220" y2="40" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="120" y="60" text-anchor="middle" font-size="12" fill="#333">管理分叉 (Forks)</text>
+    <text x="120" y="80" text-anchor="middle" font-size="12" fill="#333">规范链 (Canonical Chain)</text>
+    <text x="120" y="100" text-anchor="middle" font-size="12" fill="#333">区块缓冲 (Buffer)</text>
+    <rect x="40" y="120" width="160" height="40" rx="3" fill="#FFECB3" stroke="#FFC107"/>
+    <text x="120" y="145" text-anchor="middle" font-size="12" font-weight="bold" fill="#333">State Commitment</text>
+  </g>
+
+  <!-- Payload Builder -->
+  <g transform="translate(640, 380)">
+    <rect width="220" height="180" rx="5" fill="#FFFFFF" stroke="#388E3C" stroke-width="2"/>
+    <text x="110" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#388E3C">载荷构建 (PayloadBuilder)</text>
+    <line x1="20" y1="40" x2="200" y2="40" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="110" y="60" text-anchor="middle" font-size="12" fill="#333">打包交易 (Sealing)</text>
+    <text x="110" y="80" text-anchor="middle" font-size="12" fill="#333">构建最佳区块</text>
+    <rect x="30" y="100" width="160" height="60" rx="3" fill="#FFF3E0" stroke="#FFB74D"/>
+    <text x="110" y="125" text-anchor="middle" font-size="12" fill="#333">Payload Job</text>
+    <text x="110" y="145" text-anchor="middle" font-size="10" fill="#666">(调用 EVM 模拟执行)</text>
+  </g>
+
+  <!-- ==================== Layer 3: 执行层与 EVM 细节 (Execution & EVM) ==================== -->
+  <rect x="50" y="660" width="900" height="560" rx="10" fill="#FFE0B2" stroke="#EF6C00" stroke-width="2" filter="url(#shadow)"/>
+  <text x="70" y="690" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#E65100">执行层核心 (Execution Core &amp; EVM)</text>
+
+  <!-- Pipeline -->
+  <g transform="translate(80, 750)">
+    <rect width="180" height="400" rx="5" fill="#FFFFFF" stroke="#EF6C00" stroke-width="2"/>
+    <text x="90" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#EF6C00">Staged Sync Pipeline</text>
+    <line x1="10" y1="40" x2="170" y2="40" stroke="#E0E0E0" stroke-width="1"/>
+    
+    <rect x="20" y="60" width="140" height="30" rx="3" fill="#FFCC80" stroke="#FB8C00"/>
+    <text x="90" y="80" text-anchor="middle" font-size="12" fill="#333">Headers (区块头)</text>
+    <path d="M90,90 L90,105" stroke="#333" stroke-width="1" marker-end="url(#arrow)" fill="none"/>
+
+    <rect x="20" y="110" width="140" height="30" rx="3" fill="#FFCC80" stroke="#FB8C00"/>
+    <text x="90" y="130" text-anchor="middle" font-size="12" fill="#333">Bodies (区块体)</text>
+    <path d="M90,140 L90,155" stroke="#333" stroke-width="1" marker-end="url(#arrow)" fill="none"/>
+
+    <rect x="20" y="160" width="140" height="30" rx="3" fill="#FFCC80" stroke="#FB8C00"/>
+    <text x="90" y="180" text-anchor="middle" font-size="12" fill="#333">Sender Recovery</text>
+    <path d="M90,190 L90,205" stroke="#333" stroke-width="1" marker-end="url(#arrow)" fill="none"/>
+
+    <rect x="20" y="210" width="140" height="40" rx="3" fill="#FF5722" stroke="#D84315"/>
+    <text x="90" y="235" text-anchor="middle" font-size="12" font-weight="bold" fill="#FFF">Execution (执行)</text>
+    <path d="M90,250 L90,265" stroke="#333" stroke-width="1" marker-end="url(#arrow)" fill="none"/>
+
+    <rect x="20" y="270" width="140" height="30" rx="3" fill="#FFCC80" stroke="#FB8C00"/>
+    <text x="90" y="290" text-anchor="middle" font-size="12" fill="#333">Merkle Root</text>
+    
+    <rect x="20" y="320" width="140" height="30" rx="3" fill="#FFCC80" stroke="#FB8C00"/>
+    <text x="90" y="340" text-anchor="middle" font-size="12" fill="#333">History/Index</text>
+  </g>
+
+  <!-- EVM Transaction Processing Box (Large) -->
+  <g transform="translate(300, 720)">
+    <rect width="600" height="460" rx="5" fill="#FFF3E0" stroke="#E65100" stroke-width="2" stroke-dasharray="5,5"/>
+    <text x="300" y="30" text-anchor="middle" font-size="18" font-weight="bold" fill="#D84315">交易处理与合约执行 (Transaction Processing)</text>
+
+    <!-- Zone 1: Selection & Order -->
+    <g transform="translate(30, 60)">
+      <rect width="140" height="350" rx="3" fill="#FFFFFF" stroke="#FF9800"/>
+      <text x="70" y="25" text-anchor="middle" font-size="14" font-weight="bold" fill="#333">1. 交易排序</text>
+      
+      <rect x="20" y="50" width="100" height="40" rx="3" fill="#FFE0B2" stroke="#FF9800"/>
+      <text x="70" y="75" text-anchor="middle" font-size="12" fill="#333">TxPool</text>
+      
+      <path d="M70,90 L70,110" stroke="#333" stroke-width="1" marker-end="url(#arrow)" fill="none"/>
+      
+      <rect x="20" y="110" width="100" height="40" rx="3" fill="#FFF8E1" stroke="#FFC107"/>
+      <text x="70" y="125" text-anchor="middle" font-size="11" fill="#333">Sort by</text>
+      <text x="70" y="140" text-anchor="middle" font-size="11" fill="#333">Nonce/Price</text>
+
+      <path d="M70,150 L70,170" stroke="#333" stroke-width="1" marker-end="url(#arrow)" fill="none"/>
+
+      <rect x="20" y="170" width="100" height="40" rx="3" fill="#FFE0B2" stroke="#FF9800"/>
+      <text x="70" y="195" text-anchor="middle" font-size="12" fill="#333">Iterator (Best)</text>
+      
+      <path d="M70,210 L70,230" stroke="#333" stroke-width="1" marker-end="url(#arrow)" fill="none"/>
+
+      <rect x="20" y="230" width="100" height="40" rx="3" fill="#E0F2F1" stroke="#009688"/>
+      <text x="70" y="255" text-anchor="middle" font-size="12" fill="#333">Prepare Env</text>
+    </g>
+
+    <!-- Zone 2: Execution -->
+    <g transform="translate(200, 60)">
+      <rect width="370" height="230" rx="3" fill="#FFFFFF" stroke="#D84315" stroke-width="2"/>
+      <text x="185" y="25" text-anchor="middle" font-size="14" font-weight="bold" fill="#D84315">2. 合约执行 (Contract Execution)</text>
+      
+      <!-- Load Logic -->
+      <g transform="translate(20, 50)">
+         <rect width="100" height="60" rx="3" fill="#E1F5FE" stroke="#0288D1"/>
+         <text x="50" y="25" text-anchor="middle" font-size="12" font-weight="bold" fill="#0277BD">State Access</text>
+         <text x="50" y="45" text-anchor="middle" font-size="10" fill="#333">Load Account/Code</text>
+      </g>
+
+      <path d="M120,80 L150,80" stroke="#333" stroke-width="1" marker-end="url(#arrow)" fill="none"/>
+
+      <!-- Execute Logic -->
+      <g transform="translate(150, 50)">
+         <rect width="100" height="60" rx="3" fill="#FFEBEE" stroke="#C62828"/>
+         <text x="50" y="25" text-anchor="middle" font-size="12" font-weight="bold" fill="#C62828">Transact</text>
+         <text x="50" y="45" text-anchor="middle" font-size="10" fill="#333">Call/Delegate/Log</text>
+      </g>
+
+      <path d="M250,80 L280,80" stroke="#333" stroke-width="1" marker-end="url(#arrow)" fill="none"/>
+
+      <!-- Modify Logic -->
+      <g transform="translate(280, 50)">
+         <rect width="70" height="60" rx="3" fill="#F3E5F5" stroke="#7B1FA2"/>
+         <text x="35" y="35" text-anchor="middle" font-size="12" font-weight="bold" fill="#7B1FA2">Modify</text>
+      </g>
+
+      <!-- JournaledState -->
+      <g transform="translate(20, 140)">
+        <rect width="330" height="60" rx="3" fill="#E0F7FA" stroke="#006064"/>
+        <text x="165" y="25" text-anchor="middle" font-size="14" font-weight="bold" fill="#006064">JournaledState (Memory)</text>
+        <text x="165" y="45" text-anchor="middle" font-size="11" fill="#006064">Track: Account Changes, Storage Slots, Logs, Selfdestruct</text>
+      </g>
+
+      <!-- Arrows for Journal -->
+      <path d="M200,110 L200,140" stroke="#333" stroke-width="1" marker-end="url(#arrow)" fill="none"/>
+      <path d="M315,110 L315,140" stroke="#333" stroke-width="1" marker-end="url(#arrow)" fill="none"/>
+
+    </g>
+
+    <!-- Zone 3: Commit -->
+    <g transform="translate(200, 310)">
+      <rect width="370" height="100" rx="3" fill="#FFFFFF" stroke="#2E7D32"/>
+      <text x="185" y="25" text-anchor="middle" font-size="14" font-weight="bold" fill="#2E7D32">3. 状态提交 (State Commit)</text>
+
+      <rect x="30" y="40" width="140" height="40" rx="3" fill="#E8F5E9" stroke="#388E3C"/>
+      <text x="100" y="65" text-anchor="middle" font-size="12" fill="#333">Generate Receipts</text>
+
+      <path d="M170,60 L200,60" stroke="#333" stroke-width="1" marker-end="url(#arrow)" fill="none"/>
+
+      <rect x="200" y="40" width="140" height="40" rx="3" fill="#E8F5E9" stroke="#388E3C"/>
+      <text x="270" y="65" text-anchor="middle" font-size="12" fill="#333">Bundle State</text>
+    </g>
+
+    <!-- Connections inside EVM Box -->
+    <path d="M150,310 C210,310 270,250 270,170" stroke="#333" stroke-width="1" marker-end="url(#arrow)" fill="none"/> <!-- Env to Execution -->
+    <path d="M385,260 L385,310" stroke="#333" stroke-width="1" marker-end="url(#arrow)" fill="none"/> <!-- Journal to Commit -->
+
+  </g>
+
+  <!-- ==================== Layer 4: 存储层 (Storage Layer) ==================== -->
+  <rect x="50" y="1260" width="900" height="250" rx="10" fill="#E1BEE7" stroke="#7B1FA2" stroke-width="2" filter="url(#shadow)"/>
+  <text x="70" y="1290" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#4A148C">存储层 (Storage Layer)</text>
+
+  <!-- State Provider -->
+  <g transform="translate(100, 1310)">
+    <rect width="200" height="150" rx="5" fill="#FFFFFF" stroke="#8E24AA" stroke-width="2"/>
+    <text x="100" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#8E24AA">State Provider</text>
+    <line x1="20" y1="40" x2="180" y2="40" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="100" y="60" text-anchor="middle" font-size="12" fill="#333">Latest State</text>
+    <text x="100" y="80" text-anchor="middle" font-size="12" fill="#333">Historical State</text>
+    <text x="100" y="100" text-anchor="middle" font-size="12" fill="#333">BundleState (Cache)</text>
+  </g>
+
+  <!-- MDBX -->
+  <g transform="translate(350, 1310)">
+    <rect width="300" height="150" rx="5" fill="#FFFFFF" stroke="#8E24AA" stroke-width="2"/>
+    <text x="150" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#8E24AA">MDBX (Embedded DB)</text>
+    <line x1="20" y1="40" x2="280" y2="40" stroke="#E0E0E0" stroke-width="1"/>
+    
+    <g transform="translate(20, 50)">
+      <rect width="80" height="30" rx="2" fill="#F3E5F5" stroke="#AB47BC"/>
+      <text x="40" y="20" text-anchor="middle" font-size="11" fill="#333">Headers</text>
+    </g>
+    <g transform="translate(110, 50)">
+      <rect width="80" height="30" rx="2" fill="#F3E5F5" stroke="#AB47BC"/>
+      <text x="40" y="20" text-anchor="middle" font-size="11" fill="#333">Transactions</text>
+    </g>
+    <g transform="translate(200, 50)">
+      <rect width="80" height="30" rx="2" fill="#F3E5F5" stroke="#AB47BC"/>
+      <text x="40" y="20" text-anchor="middle" font-size="11" fill="#333">Receipts</text>
+    </g>
+    <g transform="translate(20, 90)">
+      <rect width="125" height="30" rx="2" fill="#F3E5F5" stroke="#AB47BC"/>
+      <text x="62" y="20" text-anchor="middle" font-size="11" fill="#333">PlainAccountState</text>
+    </g>
+    <g transform="translate(155, 90)">
+      <rect width="125" height="30" rx="2" fill="#F3E5F5" stroke="#AB47BC"/>
+      <text x="62" y="20" text-anchor="middle" font-size="11" fill="#333">PlainStorageState</text>
+    </g>
+  </g>
+
+  <!-- Trie / Merkle -->
+  <g transform="translate(700, 1310)">
+    <rect width="150" height="150" rx="5" fill="#FFFFFF" stroke="#8E24AA" stroke-width="2"/>
+    <text x="75" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#8E24AA">Trie (Merkle)</text>
+    <line x1="20" y1="40" x2="130" y2="40" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="75" y="70" text-anchor="middle" font-size="12" fill="#333">State Root Calc</text>
+    <text x="75" y="100" text-anchor="middle" font-size="12" fill="#333">Hashed State</text>
+  </g>
+
+  <!-- ==================== Connections (Inter-Layer) ==================== -->
+  
+  <!-- Network -> TxPool -->
+  <path d="M250,250 L250,380" stroke="#1565C0" stroke-width="2" marker-end="url(#arrow-blue)" fill="none"/>
+  <text x="260" y="315" font-size="12" fill="#1565C0">New Txs</text>
+
+  <!-- RPC -> TxPool -->
+  <path d="M550,250 L320,380" stroke="#1565C0" stroke-width="2" marker-end="url(#arrow-blue)" fill="none"/>
+  
+  <!-- RPC -> Engine -->
+  <path d="M700,250 L700,380" stroke="#1565C0" stroke-width="2" marker-end="url(#arrow-blue)" fill="none"/>
+  <text x="710" y="315" font-size="12" fill="#1565C0">Payload Attributes</text>
+
+  <!-- BlockchainTree -> EVM -->
+  <path d="M480,560 L480,720" stroke="#2E7D32" stroke-width="2" marker-end="url(#arrow)" fill="none"/>
+  <text x="490" y="640" font-size="12" fill="#2E7D32">Execute Block</text>
+
+  <!-- PayloadBuilder -> EVM -->
+  <path d="M750,560 L750,720" stroke="#2E7D32" stroke-width="2" marker-end="url(#arrow)" fill="none"/>
+  <text x="760" y="640" font-size="12" fill="#2E7D32">Build Block</text>
+
+  <!-- Pipeline -> EVM -->
+  <path d="M260,950 L300,950" stroke="#E65100" stroke-width="2" marker-end="url(#arrow-red)" fill="none"/>
+
+  <!-- EVM -> Storage -->
+  <path d="M565,1180 L565,1260" stroke="#D84315" stroke-width="2" marker-end="url(#arrow-red)" fill="none"/>
+  <text x="575" y="1230" font-size="12" fill="#D84315">Read/Write State</text>
+
+  <!-- Storage Internal -->
+  <path d="M300,1385 L350,1385" stroke="#8E24AA" stroke-width="2" marker-end="url(#arrow)" fill="none"/>
+  <path d="M650,1385 L700,1385" stroke="#8E24AA" stroke-width="2" marker-end="url(#arrow)" fill="none"/>
+
+</svg>

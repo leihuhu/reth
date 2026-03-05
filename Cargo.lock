@@ -8739,6 +8739,7 @@ dependencies = [
  "alloy-rpc-types-engine",
  "derive_more",
  "parking_lot",
+ "rayon",
  "reth-chainspec",
  "reth-ethereum-forks",
  "reth-ethereum-primitives",

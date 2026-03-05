@@ -9,6 +9,75 @@ use alloy_evm::{
     block::{CommitChanges, ExecutableTxParts},
     Evm, EvmEnv, EvmFactory, RecoveredTx, ToTxEnv,
 };
+
+/// An adapter that wraps a [`BlockExecutor`] and implements [`BatchBlockExecutor`]
+/// by executing transactions sequentially.
+#[derive(Debug, Clone, Copy)]
+pub struct BatchExecutorAdapter<E>(pub E);
+
+impl<E: BlockExecutor> BlockExecutor for BatchExecutorAdapter<E> {
+    type Evm = E::Evm;
+    type Transaction = E::Transaction;
+    type Receipt = E::Receipt;
+    type Result = E::Result;
+
+    fn execute_transaction_with_commit_condition(
+        &mut self,
+        tx: impl alloy_evm::block::ExecutableTx<Self>,
+        f: impl FnOnce(
+            &revm::context::result::ExecutionResult<<Self::Evm as alloy_evm::Evm>::HaltReason>,
+        ) -> alloy_evm::block::CommitChanges,
+    ) -> Result<Option<u64>, alloy_evm::block::BlockExecutionError> {
+        let (tx_env, tx) = tx.into_parts();
+        self.0.execute_transaction_with_commit_condition((tx_env, tx), f)
+    }
+
+    fn execute_transaction_without_commit(
+        &mut self,
+        tx: impl alloy_evm::block::ExecutableTx<Self>,
+    ) -> Result<Self::Result, alloy_evm::block::BlockExecutionError> {
+        let (tx_env, tx) = tx.into_parts();
+        self.0.execute_transaction_without_commit((tx_env, tx))
+    }
+
+    fn commit_transaction(
+        &mut self,
+        result: Self::Result,
+    ) -> Result<u64, alloy_evm::block::BlockExecutionError> {
+        self.0.commit_transaction(result)
+    }
+
+    fn finish(
+        self,
+    ) -> Result<
+        (Self::Evm, reth_execution_types::BlockExecutionResult<Self::Receipt>),
+        alloy_evm::block::BlockExecutionError,
+    > {
+        self.0.finish()
+    }
+
+    fn apply_pre_execution_changes(&mut self) -> Result<(), alloy_evm::block::BlockExecutionError> {
+        self.0.apply_pre_execution_changes()
+    }
+
+    fn set_state_hook(&mut self, hook: Option<Box<dyn crate::OnStateHook>>) {
+        self.0.set_state_hook(hook)
+    }
+
+    fn evm(&self) -> &Self::Evm {
+        self.0.evm()
+    }
+
+    fn evm_mut(&mut self) -> &mut Self::Evm {
+        self.0.evm_mut()
+    }
+
+    fn receipts(&self) -> &[Self::Receipt] {
+        self.0.receipts()
+    }
+}
+
+impl<E: BlockExecutor> BatchBlockExecutor for BatchExecutorAdapter<E> {}
 use alloy_primitives::{Address, B256};
 pub use reth_execution_errors::{
     BlockExecutionError, BlockValidationError, InternalBlockExecutionError,
@@ -24,7 +93,50 @@ use reth_trie_common::{updates::TrieUpdates, HashedPostState};
 use revm::{
     context::result::ExecutionResult,
     database::{states::bundle_state::BundleRetention, BundleState, State},
+    Inspector,
 };
+
+/// A trait that allows executing a batch of transactions.
+pub trait BatchBlockExecutor: BlockExecutor {
+    /// Executes a batch of transactions.
+    ///
+    /// This is an extension to [`BlockExecutor`] that allows executing multiple transactions
+    /// at once, potentially in parallel.
+    ///
+    /// The executor must accumulate receipts and state changes as if they were executed sequentially.
+    fn execute_batch<Tx, InnerTx>(
+        &mut self,
+        transactions: impl Iterator<Item = Tx>,
+    ) -> Result<(), BlockExecutionError>
+    where
+        Tx: alloy_evm::block::ExecutableTx<Self> + alloy_evm::RecoveredTx<InnerTx>,
+        InnerTx: alloy_consensus::transaction::TxHashRef,
+    {
+        for tx in transactions {
+            self.execute_transaction(tx)?;
+        }
+        Ok(())
+    }
+}
+
+/// A factory for creating batch block executors.
+pub trait BatchExecutorFactory: BlockExecutorFactory {
+    /// The batch executor type produced by the factory.
+    type BatchExecutor<'a, DB, I>: BatchBlockExecutor
+    where
+        DB: Database + 'a,
+        I: Inspector<<Self::EvmFactory as alloy_evm::EvmFactory>::Context<&'a mut State<DB>>> + 'a;
+
+    /// Creates a new batch executor.
+    fn create_batch_executor<'a, DB, I>(
+        &'a self,
+        evm: <Self::EvmFactory as alloy_evm::EvmFactory>::Evm<&'a mut State<DB>, I>,
+        ctx: Self::ExecutionCtx<'a>,
+    ) -> Self::BatchExecutor<'a, DB, I>
+    where
+        DB: Database + 'a,
+        I: Inspector<<Self::EvmFactory as alloy_evm::EvmFactory>::Context<&'a mut State<DB>>> + 'a;
+}
 
 /// A type that knows how to execute a block. It is assumed to operate on a
 /// [`crate::Evm`] internally and use [`State`] as database.
